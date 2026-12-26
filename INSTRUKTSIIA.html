@@ -1,0 +1,94 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Ялинка класу: інструкція для викладача</title>
+<style>
+body{font:17px/1.55 system-ui,"Segoe UI",sans-serif;margin:0;background:#e6f0f0;color:#14141e}
+header{background:#1573ff;color:#fff;padding:28px 20px}header>*,main{max-width:860px;margin:0 auto}h1{margin:0 0 6px;font-size:34px;line-height:1.15}header p{margin:0 auto}
+main{padding:10px 20px 60px}h2{margin:38px 0 8px;font-size:25px}h3{margin:24px 0 4px;font-size:19px}
+pre{background:#1f1f1f;color:#f1f1f1;padding:14px 16px;border-radius:8px;overflow:auto;font-size:15px;line-height:1.45}code{background:#fff;padding:1px 5px;border-radius:4px;font-size:.93em}pre code{background:none;padding:0}
+img{width:100%;border-radius:8px;display:block;margin:12px 0}li{margin:6px 0}table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #c9d6d8;padding:9px 11px;text-align:left;vertical-align:top}th{background:#d5e6ff}
+.w{background:#fff0c2;padding:12px 16px;border-radius:8px}a{color:#0e4fb8}
+</style>
+<header><h1>Ялинка класу</h1><p>Діти розгадують таємне правило Санти, пишуть код і через git запалюють свою іграшку на спільній ялинці. Ялинка видна на проєкторі й оновлюється сама.</p></header>
+<main>
+<img src="img/ekran.jpg" alt="Екран для проєктора: ялинка з іграшками учнів">
+<p><b>Що вже мають знати:</b> списки, функції, <code>if</code>, <code>for</code> та основи git (clone, commit, push). <b>Час:</b> приблизно 60–90 хвилин.</p>
+
+<h2>Що потрібно</h2>
+<ul>
+<li>На ноутбуці викладача: <a href="https://www.python.org/downloads/">Python 3.9 або новіший</a> і <a href="https://git-scm.com/downloads">Git</a>. Більше нічого встановлювати не треба.</li>
+<li>На комп’ютерах учнів: Python, Git і PyCharm або інший редактор із терміналом.</li>
+<li>Усі комп’ютери в одній мережі Wi-Fi. Інтернет під час гри не потрібен.</li>
+</ul>
+
+<h2>Запуск</h2>
+<ol>
+<li>Розпакуй архів у звичайну теку, наприклад у Документи. Не запускай просто з архіву.</li>
+<li>Windows: двічі клацни <code>START-Windows.bat</code>. Mac або Linux: у терміналі в цій теці виконай <code>sh start-mac-linux.sh</code>.</li>
+<li>Якщо Windows запитає про доступ до мережі, дозволь його <b>для приватних і публічних мереж</b>. Інакше діти не зможуть підключитися.</li>
+<li>Відкриється ялинка. Покажи її на проєкторі. У чорному вікні будуть адреса для дітей і адреса сторінки з відповідями.</li>
+</ol>
+<p class="w"><b>Перевір до уроку:</b> відкрий адресу ялинки з іншого комп’ютера або телефона в тій самій мережі. Якщо відкрилася, у дітей теж запрацює.</p>
+
+<h2>Що роблять діти</h2>
+<h3>1. Беруть ялинку</h3>
+<p>Адреса написана на екрані. Команди виконують у терміналі. Другий рядок часто забувають, а без нього далі нічого не працює.</p>
+<pre>git clone http://АДРЕСА-З-ЕКРАНА:8080/yalynka.git
+cd yalynka</pre>
+<h3>2. Вішають іграшку</h3>
+<p>Копіюють файл <code>toys/zrazok.py</code> і називають копію своїм ім’ям латиницею, наприклад <code>toys/petro.py</code>. Змінюють <code>NAME</code> і <code>TOY</code>, зберігають і надсилають:</p>
+<pre>git add .
+git commit -m "Моя іграшка"
+git pull --rebase
+git push</pre>
+<h3>3. Розпитують Санту</h3>
+<pre>python santa1.py petro 7 4 1 6 12 15</pre>
+<p><code>petro</code> – назва файлу учня, далі від 2 до 8 чисел від 1 до 20. Санта переставить їх за таємним правилом. Для рівнів 2 і 3 так само запускають <code>santa2.py</code> і <code>santa3.py</code>.</p>
+<h3>4. Пишуть код</h3>
+<p>У своєму файлі <code>toys/petro.py</code>, у функції <code>santa1</code>, треба зробити те саме, що робить Санта, і знову надіслати чотирма командами. Програма перевірить код на 60 списках. Якщо все збіглося, іграшка засвітиться й відкриється рівень 2, потім 3.</p>
+<p><b>Мета класу:</b> коли засвітяться всі іграшки, загориться зірка на верхівці.</p>
+<p class="w">Файл не можна перейменовувати посеред гри: Санта впізнає учня за назвою файлу, тож правило стане іншим.</p>
+
+<h2>Відповіді</h2>
+<p>Сторінка <code>http://localhost:8080/vchytel-…</code> з чорного вікна відкривається на ноутбуці викладача. Там правило кожного учня, розв’язок, код учня і позначка, якщо код однаковий у кількох. Адреса нова після кожного запуску. <b>Не показуй її на проєкторі.</b></p>
+<img src="img/vidpovidi.jpg" alt="Сторінка вчителя з правилами й розв’язками">
+
+<h2>Як змінити завдання</h2>
+<p>Усі завдання лежать у файлі <code>zavdannia.py</code>. Одна функція – одне завдання:</p>
+<pre>@riven(1)
+def za_spadanniam(gifts):
+    """за спаданням"""
+    return sorted(gifts, reverse=True)</pre>
+<ul>
+<li><b>Додати:</b> скопіюй будь-яку функцію, дай їй нову назву, зміни опис і код.</li>
+<li><b>Прибрати:</b> видали функцію разом із рядком <code>@riven</code>. На кожному рівні має лишитися хоча б одна.</li>
+<li><b>Змінити складність:</b> постав інше число в <code>@riven</code>: 1, 2 або 3.</li>
+<li><b>Своє число для кожного:</b> додай <code>n</code> у дужки, як у завданні <code>bilshi_za_n</code>. Кожен учень отримає число від 6 до 14.</li>
+</ul>
+<p>Приклад нового завдання: перші два міняються місцями.</p>
+<pre>@riven(2)
+def pershi_dva(gifts):
+    """перші два міняються місцями"""
+    return [gifts[1], gifts[0]] + gifts[2:]</pre>
+<p>Збережи файл і запусти ялинку знову. Програма перевірить завдання й пояснить, якщо щось не так. Перевірити без запуску: <code>python yalynka.py --check</code>. Краще змінювати до уроку: якщо видалити завдання, яке вже комусь випало, цей учень отримає інше.</p>
+
+<h2>Новий клас</h2>
+<p>Іграшки зберігаються між запусками. Щоб почати з порожньої ялинки, відкрий термінал у теці програми:</p>
+<pre>python yalynka.py --new --course "PYTHON START"</pre>
+<p><code>--new</code> відкладе стару ялинку в окрему теку, <code>--course</code> змінить підпис на екрані. Діти мають зробити <code>git clone</code> заново.</p>
+
+<h2>Якщо щось не так</h2>
+<table>
+<tr><th>Що видно<th>Що зробити
+<tr><td>У дітей адреса не відкривається<td>Перевір, що всі в одному Wi-Fi і доступ у брандмауері дозволено. Деякі гостьові мережі не дають комп’ютерам бачити одне одного: тоді роздай Wi-Fi з телефона.
+<tr><td>Адреса на екрані не та (кілька мереж або VPN)<td>Вимкни VPN або вкажи адресу сам: <code>python yalynka.py --ip 192.168.1.5</code>
+<tr><td>«Порт 8080 зайнятий»<td><code>python yalynka.py --port 8081</code>
+<tr><td><code>not a git repository</code> або файл не знайдено<td>Учень забув <code>cd yalynka</code>.
+<tr><td><code>rejected</code> після <code>git push</code><td>Хтось встиг раніше. <code>git pull --rebase</code>, потім знову <code>git push</code>.
+<tr><td><code>Please tell me who you are</code><td><code>git config --global user.name "Petro"</code> і <code>git config --global user.email petro@example.com</code>
+<tr><td>Відкрився дивний редактор у терміналі<td>Забуто <code>-m</code> у commit. Набрати <code>:q!</code>, Enter і повторити з <code>-m "текст"</code>.
+<tr><td>Код правильний, а іграшка темна<td>На сторінці вчителя видно, скільки тестів пройдено. Найчастіше файл не збережено, немає push або код скопійовано в сусіда, а правило в кожного своє.
+<tr><td>«import не дозволено»<td>Так задумано: завдання розв’язуються без бібліотек.
+</table>
+
+<h2>Безпека</h2>
+<p>Код учнів запускається на ноутбуці викладача для перевірки. Програма забороняє <code>import</code>, роботу з файлами і зупиняє код, який працює довше 4 секунд. Це захист від пустощів, а не від досвідченого зловмисника, тож запускай ялинку лише в мережі класу й закривай після уроку: Ctrl+C у чорному вікні.</p>
+</main></html>
