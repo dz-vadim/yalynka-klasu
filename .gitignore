@@ -1,3 +1,7 @@
 __pycache__/
 dani/
 dani-*/
+build/
+dist/
+*.spec
+log.txt

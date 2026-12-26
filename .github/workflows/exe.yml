@@ -1,0 +1,61 @@
+name: Yalynka.exe
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Перевірити версію для Python
+        shell: pwsh
+        run: |
+          Copy-Item . $env:RUNNER_TEMP/py -Recurse
+          python perevirka/test.py $env:RUNNER_TEMP/py python yalynka.py
+      - name: Зібрати exe
+        shell: pwsh
+        run: |
+          pip install "pyinstaller>=6.10,<7"
+          pyinstaller --onefile --console --name Yalynka --exclude-module zavdannia --add-data "screen.html;." --add-data "zavdannia.py;." --add-data "repo;repo" yalynka.py
+      - name: Перевірити exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP/exe тека" | Out-Null
+          Copy-Item dist/Yalynka.exe "$env:RUNNER_TEMP/exe тека"
+          python perevirka/test.py "$env:RUNNER_TEMP/exe тека" "$env:RUNNER_TEMP/exe тека/Yalynka.exe"
+          Add-Content "$env:RUNNER_TEMP/exe тека/zavdannia.py" "`n@riven(1)`ndef pohane(gifts):`n    sorted(gifts)`n" -Encoding utf8
+          & "$env:RUNNER_TEMP/exe тека/Yalynka.exe" --check
+          if ($LASTEXITCODE -eq 0) { throw "Погане завдання не помічено" }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yalynka
+          path: dist/Yalynka.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: exe
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Yalynka
+      - run: gh release create "$GITHUB_REF_NAME" Yalynka.exe --title "Ялинка класу $GITHUB_REF_NAME" --notes-file .github/release.md
+        env:
+          GH_TOKEN: ${{ github.token }}

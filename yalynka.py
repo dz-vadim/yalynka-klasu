@@ -28,10 +28,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+FROZEN = getattr(sys, "frozen", False)  # True, якщо запущено Yalynka.exe
+HERE = Path(sys.executable if FROZEN else __file__).resolve().parent  # тут лежать завдання й іграшки
+RES = Path(getattr(sys, "_MEIPASS", HERE))  # тут екран і зразок для учнів
+sys.path.insert(0, str(HERE))
 import pravyla
 from pravyla import TESTS
 
-HERE = Path(__file__).resolve().parent
 DATA = HERE / "dani"
 BARE = DATA / "yalynka.git"
 BOOK = None  # хто яке завдання отримав
@@ -52,7 +55,7 @@ def seed():
     git("symbolic-ref", "HEAD", "refs/heads/main", cwd=BARE)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "w"
-        shutil.copytree(HERE / "repo", work)
+        shutil.copytree(RES / "repo", work)
         git("init", cwd=work)
         git("symbolic-ref", "HEAD", "refs/heads/main", cwd=work)
         git("add", ".", cwd=work)
@@ -107,9 +110,9 @@ def solved(code, name, level):
     bad = forbidden(code)
     if bad:
         return False, bad
-    env = {k: v for k, v in os.environ.items() if k.upper() in ("PATH", "SYSTEMROOT", "TEMP", "TMP")}
+    env = {k: v for k, v in os.environ.items() if k.upper() in ("PATH", "SYSTEMROOT", "TEMP", "TMP") or k.startswith("_PYI")}
     try:
-        p = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c", RUN], capture_output=True, timeout=4, cwd=tempfile.gettempdir(), env=env,
+        p = subprocess.run([sys.executable, "--child"] if FROZEN else [sys.executable, "-I", "-X", "utf8", "-c", RUN], capture_output=True, timeout=4, cwd=tempfile.gettempdir(), env=env,
                            input=json.dumps({"code": code, "level": level, "tests": TESTS, "safe": SAFE}).encode())
         got = json.loads(p.stdout.decode("utf-8", "replace").rsplit("@@", 1)[1])
     except subprocess.TimeoutExpired:
@@ -190,7 +193,7 @@ def teacher_page():
     def body(code):  # код без порожніх рядків і коментарів, щоб знайти однакові розв'язки
         return re.sub(r"(?m)^\s*(#.*)?$\n?", "", code[max(code.find("def santa1"), 0):]).strip()
 
-    sample = body((HERE / "repo/toys/zrazok.py").read_text(encoding="utf-8"))
+    sample = body((RES / "repo/toys/zrazok.py").read_text(encoding="utf-8"))
     for t in TOYS:
         same.setdefault(body(t["code"]), []).append(t["file"])
     for t in TOYS:
@@ -270,7 +273,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == f"/vchytel-{KEY}":
             text = teacher_page()
         elif path == "/":
-            text = (HERE / "screen.html").read_text(encoding="utf-8")
+            text = (RES / "screen.html").read_text(encoding="utf-8")
         else:
             return self.send_error(404)
         self.reply(text.encode("utf-8"), headers=[("Content-Type", kind + "; charset=utf-8"), ("Cache-Control", "no-store")])
@@ -297,6 +300,29 @@ def my_ip():
             return "127.0.0.1"
 
 
+def find_git():
+    if not shutil.which("git") and os.name == "nt":  # Git щойно встановили або його немає в PATH
+        for root in ("ProgramFiles", "ProgramW6432", "LOCALAPPDATA"):
+            for folder in ("Git/cmd", "Programs/Git/cmd"):
+                path = Path(os.environ.get(root, "C:/")) / folder
+                if (path / "git.exe").exists():
+                    os.environ["PATH"] += os.pathsep + str(path)
+                    return True
+    return bool(shutil.which("git"))
+
+
+def prepare_exe():
+    """Кладе поруч з exe файл із завданнями, який можна змінювати."""
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.kernel32.SetDllDirectoryW(None)  # щоб git не брав бібліотеки з exe
+    if not (HERE / "zavdannia.py").exists():
+        try:
+            shutil.copy(RES / "zavdannia.py", HERE / "zavdannia.py")
+        except OSError:
+            sys.exit(f"Не можу записати файли в теку {HERE}. Перенеси Yalynka.exe в іншу теку, наприклад у Документи.")
+
+
 def main():
     global BOOK
     for stream in (sys.stdout, sys.stderr):
@@ -309,6 +335,8 @@ def main():
     p.add_argument("--ip", default="")
     p.add_argument("--no-browser", action="store_true")
     a = p.parse_args()
+    if FROZEN:
+        prepare_exe()
     try:
         for note in pravyla.load():
             print("⚠️ ", note)
@@ -318,14 +346,18 @@ def main():
         for level, tasks in pravyla.LEVELS.items():
             print(f"Рівень {level}:", *(f"\n  - {pravyla.title(f)}" for f in tasks))
         return print("✅ Завдання працюють.")
-    if not shutil.which("git"):
-        sys.exit("Не знайдено Git. Встанови його з https://git-scm.com/downloads і запусти знову.")
+    if not find_git():
+        if not a.no_browser:
+            webbrowser.open("https://git-scm.com/downloads")
+        sys.exit("Не знайдено Git. Встанови його з https://git-scm.com/downloads і запусти ялинку знову.")
     if not list(Path(git("--exec-path").strip()).glob("git-http-backend*")):
         sys.exit("У цій версії Git немає git-http-backend. Встанови повний Git з https://git-scm.com/downloads")
     try:
         server = Server(("0.0.0.0", a.port), Handler)
     except OSError:
         sys.exit(f"Порт {a.port} зайнятий. Можливо, ялинка вже запущена в іншому вікні. Або спробуй: python yalynka.py --port {a.port + 1}")
+    if len(sys.argv) == 1 and DATA.exists() and sys.stdin and sys.stdin.isatty():
+        a.new = input("Є ялинка з минулого разу. Enter - продовжити її, 1 - почати нову: ").strip() == "1"
     if a.new and DATA.exists():
         old = HERE / time.strftime("dani-%Y-%m-%d-%H%M%S")
         DATA.rename(old)
@@ -348,4 +380,14 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--child"]:  # exe запускає сам себе, щоб перевірити код учня
+        exec(RUN)
+        sys.exit()
+    try:
+        main()
+    except SystemExit as e:
+        if FROZEN and e.code and sys.stdin and sys.stdin.isatty():  # щоб вікно не зникло разом із поясненням
+            print(e.code)
+            input("\nНатисни Enter, щоб закрити.")
+            sys.exit(1)
+        raise
